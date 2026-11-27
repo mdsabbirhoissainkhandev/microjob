@@ -1,0 +1,172 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MicroJob Marketplace API",
+    "version": "1.0.0",
+    "description": "Full-featured Freelance Testing Marketplace API built with Laravel 13, Sanctum, and SSLCommerz."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000/api/v1",
+      "description": "Local Development Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Sanctum Token"
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "summary": "Register a new user",
+        "tags": ["Auth & Profile"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "password", "password_confirmation"],
+                "properties": {
+                  "name": {"type": "string"},
+                  "email": {"type": "string", "format": "email"},
+                  "password": {"type": "string", "format": "password", "minLength": 8},
+                  "password_confirmation": {"type": "string"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {"description": "User registered successfully"}
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Authenticate user",
+        "tags": ["Auth & Profile"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": {"type": "string", "format": "email"},
+                  "password": {"type": "string", "format": "password"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "Logged in successfully"}
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "summary": "Get authenticated user profile and wallet",
+        "tags": ["Auth & Profile"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"200": {"description": "User profile with wallet summary"}}
+      },
+      "patch": {
+        "summary": "Update user profile",
+        "tags": ["Auth & Profile"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"200": {"description": "Profile updated"}}
+      }
+    },
+    "/projects": {
+      "get": {
+        "summary": "Browse active marketplace projects",
+        "tags": ["Marketplace"],
+        "parameters": [
+          {"name": "search", "in": "query", "schema": {"type": "string"}},
+          {"name": "category", "in": "query", "schema": {"type": "string"}},
+          {"name": "reward_min", "in": "query", "schema": {"type": "integer"}},
+          {"name": "reward_max", "in": "query", "schema": {"type": "integer"}}
+        ],
+        "responses": {"200": {"description": "List of active projects"}}
+      },
+      "post": {
+        "summary": "Create draft project",
+        "tags": ["Projects (Owner)"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"201": {"description": "Draft project created"}}
+      }
+    },
+    "/projects/{project}/fund": {
+      "post": {
+        "summary": "Initiate SSLCommerz funding session",
+        "tags": ["Projects (Owner)"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"200": {"description": "Gateway URL returned"}}
+      }
+    },
+    "/projects/{project}/apply": {
+      "post": {
+        "summary": "Apply to project as tester",
+        "tags": ["Marketplace"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"201": {"description": "Application submitted"}}
+      }
+    },
+    "/assignments/mine": {
+      "get": {
+        "summary": "List my testing assignments",
+        "tags": ["Testing Workflow"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"200": {"description": "My assignments"}}
+      }
+    },
+    "/assignments/{assignment}/start": {
+      "post": {
+        "summary": "Start 14-day testing assignment",
+        "tags": ["Testing Workflow"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"200": {"description": "Assignment activated"}}
+      }
+    },
+    "/assignments/{assignment}/days/{day}/submit": {
+      "post": {
+        "summary": "Submit daily screenshot and feedback",
+        "tags": ["Testing Workflow"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"200": {"description": "Feedback submitted"}}
+      }
+    },
+    "/wallet": {
+      "get": {
+        "summary": "Get wallet balances",
+        "tags": ["Wallet & Payments"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"200": {"description": "Wallet balances"}}
+      }
+    },
+    "/withdrawals": {
+      "post": {
+        "summary": "Request payout withdrawal",
+        "tags": ["Wallet & Payments"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"201": {"description": "Withdrawal requested"}}
+      }
+    },
+    "/admin/stats": {
+      "get": {
+        "summary": "Dashboard statistics",
+        "tags": ["Admin"],
+        "security": [{"BearerAuth": []}],
+        "responses": {"200": {"description": "Statistics overview"}}
+      }
+    }
+  }
+}

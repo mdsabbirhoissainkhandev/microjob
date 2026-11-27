@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="refresh" content="0;url=pages/login.html">
+  <title>MicroJob</title>
+</head>
+<body>
+  <script>
+    // If logged in, go to marketplace; else login
+    const token = localStorage.getItem('mj_token');
+    window.location.href = token ? 'pages/marketplace.html' : 'pages/login.html';
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "microjob-frontend",
+  "version": "1.0.0",
+  "description": "MicroJob frontend — plain HTML + Tailwind CSS v4",
+  "scripts": {
+    "build": "tailwindcss -i ./css/main.css -o ./dist/main.css --minify",
+    "dev":   "tailwindcss -i ./css/main.css -o ./dist/main.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

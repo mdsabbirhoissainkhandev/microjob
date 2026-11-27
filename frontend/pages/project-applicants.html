@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Applicants — MicroJob</title>
+  <link rel="stylesheet" href="../dist/main.css">
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="container">
+  <div style="margin-bottom:1rem"><a href="my-projects.html" style="color:#0284c7;font-size:0.875rem">← My Projects</a></div>
+  <h1 class="page-title" id="pageTitle">📋 Applicants</h1>
+  <div id="content"></div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+requireAuth();
+loadNavbar();
+const id = new URLSearchParams(location.search).get('id');
+function esc(s) { const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+
+async function load() {
+  document.getElementById('content').innerHTML = spinner();
+  const [projRes, appRes] = await Promise.all([api.project(id), api.projectApplications(id)]);
+
+  if (!appRes.success) { document.getElementById('content').innerHTML = emptyState(appRes.message); return; }
+  if (projRes.success) document.getElementById('pageTitle').textContent = `📋 Applicants — ${projRes.data.title}`;
+
+  const apps = appRes.data || [];
+  if (!apps.length) { document.getElementById('content').innerHTML = emptyState('No applications yet.'); return; }
+
+  document.getElementById('content').innerHTML = `
+  <div class="card table-wrap">
+    <table>
+      <thead>
+        <tr><th>Tester</th><th>Device</th><th>Message</th><th>Status</th><th>Applied</th><th>Action</th></tr>
+      </thead>
+      <tbody>${apps.map(appRow).join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+function appRow(a) {
+  const actions = a.status === 'pending' ? `
+    <button class="btn btn-primary btn-sm" onclick="accept(${a.id})">Accept</button>
+    <button class="btn btn-danger btn-sm" onclick="reject(${a.id})">Reject</button>
+  ` : '—';
+  return `<tr>
+    <td><strong>${esc(a.tester?.name||'')}</strong><br><span style="font-size:0.75rem;color:#64748b">${esc(a.tester?.email||'')}</span></td>
+    <td style="font-size:0.82rem">${a.device ? `${esc(a.device.model)}<br>${esc(a.device.type)} / ${esc(a.device.os_version)}` : '—'}</td>
+    <td style="font-size:0.82rem;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(a.message||'')}">${esc(a.message||'—')}</td>
+    <td>${badge(a.status)}</td>
+    <td style="font-size:0.82rem">${fmtDate(a.created_at)}</td>
+    <td style="display:flex;gap:0.3rem">${actions}</td>
+  </tr>`;
+}
+
+async function accept(aid) {
+  const res = await api.acceptApplication(aid);
+  if (res.success) { toastSuccess('Application accepted — assignment created'); load(); }
+  else toastError(res.message);
+}
+async function reject(aid) {
+  const res = await api.rejectApplication(aid);
+  if (res.success) { toastSuccess('Application rejected'); load(); }
+  else toastError(res.message);
+}
+window.accept = accept; window.reject = reject;
+load();
+</script>
+</body>
+</html>

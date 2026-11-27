@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Assignments — MicroJob</title>
+  <link rel="stylesheet" href="../dist/main.css">
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="container">
+  <h1 class="page-title">📝 My Assignments</h1>
+  <div id="content"></div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+requireAuth();
+loadNavbar();
+function esc(s) { const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+
+async function load() {
+  document.getElementById('content').innerHTML = spinner();
+  const res = await api.myAssignments();
+  if (!res.success) { document.getElementById('content').innerHTML = emptyState(res.message); return; }
+  const list = res.data || [];
+  if (!list.length) { document.getElementById('content').innerHTML = emptyState('No assignments yet. Apply to a project to get started!'); return; }
+
+  document.getElementById('content').innerHTML =
+    `<div style="display:flex;flex-direction:column;gap:0.75rem">${list.map(card).join('')}</div>`;
+}
+
+function card(a) {
+  const pct = a.progress
+    ? Math.round((a.progress.approved_days / a.progress.total_days) * 100)
+    : 0;
+  return `
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:0.75rem">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;gap:0.5rem;margin-bottom:0.25rem">${badge(a.status)}</div>
+        <h3 style="margin:0;font-size:1rem;font-weight:700">${esc(a.project?.title||'Project')}</h3>
+        <p style="margin:0.25rem 0 0;font-size:0.82rem;color:#64748b">
+          ${fmtDate(a.start_date)} → ${fmtDate(a.end_date)} •
+          Reward: <strong>${formatBDT(a.project?.reward_per_tester)}</strong>
+        </p>
+        ${a.progress ? `
+        <div style="margin-top:0.75rem">
+          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#64748b;margin-bottom:0.3rem">
+            <span>${a.progress.approved_days}/${a.progress.total_days} days approved</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>` : ''}
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-direction:column;align-items:flex-end">
+        <a href="assignment-detail.html?id=${a.id}" class="btn btn-primary btn-sm">Open</a>
+        ${a.status === 'active' && a.progress?.is_completable
+          ? `<button class="btn btn-ghost btn-sm" onclick="requestCompletion(${a.id})">Request Completion</button>`
+          : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+async function requestCompletion(id) {
+  const res = await api.requestCompletion(id);
+  if (res.success) { toastSuccess('Completion request sent!'); load(); }
+  else toastError(res.message);
+}
+window.requestCompletion = requestCompletion;
+load();
+</script>
+</body>
+</html>

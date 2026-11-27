@@ -1,0 +1,556 @@
+{
+  "info": {
+    "name": "MicroJob API v1",
+    "description": "Complete API collection for MicroJob marketplace. Base URL: http://127.0.0.1:8000/api/v1\n\nDemo accounts (all Password123!):\n- admin@microjob.local   → role: admin\n- finance@microjob.local → role: finance\n- owner@microjob.local   → role: user (project owner)\n- tester1@microjob.local → role: user (tester)\n- tester2@microjob.local → role: user (tester)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api/v1" },
+    { "key": "token_user",    "value": "" },
+    { "key": "token_admin",   "value": "" },
+    { "key": "token_finance", "value": "" },
+    { "key": "token_owner",   "value": "" },
+    { "key": "token_tester1", "value": "" },
+    { "key": "project_id",    "value": "1" },
+    { "key": "application_id","value": "1" },
+    { "key": "assignment_id", "value": "1" },
+    { "key": "reward_id",     "value": "1" },
+    { "key": "withdrawal_id", "value": "1" },
+    { "key": "dispute_id",    "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register (new user)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/register",
+            "header": [{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"testuser@example.com\",\n  \"password\": \"Password123!\",\n  \"password_confirmation\": \"Password123!\"\n}" }
+          }
+        },
+        {
+          "name": "Login as ADMIN → save token",
+          "event": [{"listen":"test","script":{"exec":["var r = pm.response.json();","if(r.data && r.data.access_token) pm.collectionVariables.set('token_admin', r.data.access_token);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@microjob.local\",\n  \"password\": \"Password123!\"\n}" }
+          }
+        },
+        {
+          "name": "Login as FINANCE → save token",
+          "event": [{"listen":"test","script":{"exec":["var r = pm.response.json();","if(r.data && r.data.access_token) pm.collectionVariables.set('token_finance', r.data.access_token);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"finance@microjob.local\",\n  \"password\": \"Password123!\"\n}" }
+          }
+        },
+        {
+          "name": "Login as OWNER → save token",
+          "event": [{"listen":"test","script":{"exec":["var r = pm.response.json();","if(r.data && r.data.access_token) pm.collectionVariables.set('token_owner', r.data.access_token);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner@microjob.local\",\n  \"password\": \"Password123!\"\n}" }
+          }
+        },
+        {
+          "name": "Login as TESTER1 → save token",
+          "event": [{"listen":"test","script":{"exec":["var r = pm.response.json();","if(r.data && r.data.access_token) pm.collectionVariables.set('token_tester1', r.data.access_token);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"tester1@microjob.local\",\n  \"password\": \"Password123!\"\n}" }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/logout",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Get My Profile (me)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/me",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Update My Profile",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/me",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"bio\": \"Updated bio from API test\",\n  \"country\": \"Bangladesh\",\n  \"experience\": \"3 years\",\n  \"skills\": [\"Testing\", \"QA\", \"Automation\"]\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Projects (Marketplace)",
+      "item": [
+        {
+          "name": "Browse active projects (PUBLIC)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/projects",
+            "header": [{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "View project detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/projects/{{project_id}}",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "My projects (as owner)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/projects/mine",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Create project (as owner)",
+          "event": [{"listen":"test","script":{"exec":["var r = pm.response.json();","if(r.data && r.data.id) pm.collectionVariables.set('project_id', r.data.id);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/projects",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Mobile Banking App Beta Test\",\n  \"description\": \"Test all payment flows including transfers and bill pay.\",\n  \"category\": \"Fintech\",\n  \"requirements\": \"Android 12+ device required.\",\n  \"reward_per_tester\": 100000,\n  \"max_testers\": 2,\n  \"budget\": 200000,\n  \"duration_days\": 14\n}" }
+          }
+        },
+        {
+          "name": "Update project (as owner)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/projects/{{project_id}}",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"description\": \"Updated description with more details.\"\n}" }
+          }
+        },
+        {
+          "name": "Submit project for review (as owner)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/projects/{{project_id}}/submit",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "View project applicants (as owner)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/projects/{{project_id}}/applicants",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Cancel project (as owner)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/projects/{{project_id}}/cancel",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Accept","value":"application/json"}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Applications (Tester applies)",
+      "item": [
+        {
+          "name": "Apply to project (as tester)",
+          "event": [{"listen":"test","script":{"exec":["var r = pm.response.json();","if(r.data && r.data.id) pm.collectionVariables.set('application_id', r.data.id);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/projects/1/apply",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"I have 4 years of mobile QA experience on Android and iOS. I will test all payment flows daily.\",\n  \"device_id\": 1\n}" }
+          }
+        },
+        {
+          "name": "My applications (as tester)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/applications/mine",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Accept application (as owner) → 403 if not owner",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/applications/{{application_id}}/accept",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Reject application (as owner)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/applications/{{application_id}}/reject",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Withdraw application (as tester)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/applications/{{application_id}}/withdraw",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Assignments (14-day workflow)",
+      "item": [
+        {
+          "name": "My assignments (as tester)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/assignments/mine",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "View assignment detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/assignments/{{assignment_id}}",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Start assignment (as tester)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/assignments/{{assignment_id}}/start",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Submit day 1 work (as tester)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/assignments/{{assignment_id}}/days/1/submit",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"feedback\": \"Tested login OTP, payment flow, and receipt generation. All passed.\",\n  \"screenshot_url\": \"https://example.com/screenshot1.png\"\n}" }
+          }
+        },
+        {
+          "name": "Review day 1 (as owner) - approve",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/assignments/{{assignment_id}}/days/1/review",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"approved\",\n  \"note\": \"Good detailed feedback. Approved.\"\n}" }
+          }
+        },
+        {
+          "name": "Review day 1 (as owner) - reject",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/assignments/{{assignment_id}}/days/1/review",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"rejected\",\n  \"note\": \"Missing screenshot. Please resubmit.\"\n}" }
+          }
+        },
+        {
+          "name": "Submit bug report (as tester)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/assignments/{{assignment_id}}/bugs",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"App crashes on payment confirmation\",\n  \"description\": \"When I tap Confirm Payment button the app crashes immediately.\",\n  \"severity\": \"high\",\n  \"steps_to_reproduce\": \"1. Add item to cart\\n2. Go to checkout\\n3. Tap Confirm\",\n  \"expected\": \"Payment confirmation screen\",\n  \"actual\": \"App crash\"\n}" }
+          }
+        },
+        {
+          "name": "List bug reports",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/assignments/{{assignment_id}}/bugs",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Request completion (as tester)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/assignments/{{assignment_id}}/complete",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Approve completion (as owner)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/assignments/{{assignment_id}}/approve",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Accept","value":"application/json"}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Wallet & Finance",
+      "item": [
+        {
+          "name": "View wallet balance (as tester)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/wallet",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Transaction history",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/wallet/transactions",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Request withdrawal (as tester)",
+          "event": [{"listen":"test","script":{"exec":["var r = pm.response.json();","if(r.data && r.data.id) pm.collectionVariables.set('withdrawal_id', r.data.id);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/withdrawals",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 100000,\n  \"payout_method\": \"bkash\",\n  \"account_number\": \"01700000000\"\n}" }
+          }
+        },
+        {
+          "name": "My withdrawals",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/withdrawals/mine",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Reviews & Disputes",
+      "item": [
+        {
+          "name": "Submit review",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/reviews",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"assignment_id\": 1,\n  \"rating\": 5,\n  \"comment\": \"Great project. Well organized and responsive owner.\"\n}" }
+          }
+        },
+        {
+          "name": "Open dispute",
+          "event": [{"listen":"test","script":{"exec":["var r = pm.response.json();","if(r.data && r.data.id) pm.collectionVariables.set('dispute_id', r.data.id);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/disputes",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"assignment_id\": 1,\n  \"reason\": \"Owner rejected all submissions without valid reason.\",\n  \"evidence\": \"See attached screenshots.\"\n}" }
+          }
+        },
+        {
+          "name": "My disputes",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/disputes/mine",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Notifications",
+      "item": [
+        {
+          "name": "List notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/notifications",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Mark one as read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/notifications/NOTIFICATION_ID/read",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Mark all as read",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/notifications/read-all",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. ADMIN Only",
+      "item": [
+        {
+          "name": "Dashboard stats",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/stats",
+            "header": [{"key":"Authorization","value":"Bearer {{token_admin}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "List all users",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/users",
+            "header": [{"key":"Authorization","value":"Bearer {{token_admin}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Suspend user",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/admin/users/4/suspend",
+            "header": [{"key":"Authorization","value":"Bearer {{token_admin}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Projects pending approval",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/projects",
+            "header": [{"key":"Authorization","value":"Bearer {{token_admin}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Approve project",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/admin/projects/{{project_id}}/approve",
+            "header": [{"key":"Authorization","value":"Bearer {{token_admin}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "All disputes (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/disputes",
+            "header": [{"key":"Authorization","value":"Bearer {{token_admin}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Resolve dispute",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/admin/disputes/{{dispute_id}}/resolve",
+            "header": [{"key":"Authorization","value":"Bearer {{token_admin}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"resolution\": \"release_to_tester\",\n  \"note\": \"Evidence supports tester claim. Releasing reward.\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. FINANCE Only",
+      "item": [
+        {
+          "name": "Pending rewards",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/rewards",
+            "header": [{"key":"Authorization","value":"Bearer {{token_finance}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Release reward",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/admin/rewards/{{reward_id}}/release",
+            "header": [{"key":"Authorization","value":"Bearer {{token_finance}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "All withdrawals",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/withdrawals",
+            "header": [{"key":"Authorization","value":"Bearer {{token_finance}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Process withdrawal - approve",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/admin/withdrawals/{{withdrawal_id}}/process",
+            "header": [{"key":"Authorization","value":"Bearer {{token_finance}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"action\": \"approve\",\n  \"txn_reference\": \"TXN-BDT-20261126-001\"\n}" }
+          }
+        },
+        {
+          "name": "Process withdrawal - reject",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/admin/withdrawals/{{withdrawal_id}}/process",
+            "header": [{"key":"Authorization","value":"Bearer {{token_finance}}"},{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/json"}],
+            "body": { "mode": "raw", "raw": "{\n  \"action\": \"reject\",\n  \"note\": \"Invalid bKash number provided.\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Auth Boundary Tests (should return 401/403)",
+      "item": [
+        {
+          "name": "No token → 401",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/me",
+            "header": [{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Tester hits admin route → 403",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/stats",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Tester hits finance route → 403",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/rewards",
+            "header": [{"key":"Authorization","value":"Bearer {{token_tester1}}"},{"key":"Accept","value":"application/json"}]
+          }
+        },
+        {
+          "name": "Owner hits finance route → 403",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/rewards",
+            "header": [{"key":"Authorization","value":"Bearer {{token_owner}}"},{"key":"Accept","value":"application/json"}]
+          }
+        }
+      ]
+    }
+  ]
+}
