@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\UserRole;
-use App\Enums\UserStatus;
+use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\EmployerRegistrationRequest;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Requests\Auth\WorkerRegistrationRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
-use App\Models\Wallet;
+use App\Services\RegistrationService;
 use App\Traits\ApiResponse;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
@@ -25,35 +26,30 @@ class AuthController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(private readonly RegistrationService $registrationService) {}
+
     /**
      * Register a new user account.
      */
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => UserRole::USER,
-            'status' => UserStatus::ACTIVE,
-        ]);
+        $user = $this->registrationService->register($request->validated(), AccountType::Worker);
 
-        // Initialize double-entry wallet
-        Wallet::firstOrCreate([
-            'user_id' => $user->id,
-        ], [
-            'available_balance' => 0,
-            'pending_balance' => 0,
-            'currency' => 'BDT',
-        ]);
+        return $this->registrationResponse($user);
+    }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+    public function registerWorker(WorkerRegistrationRequest $request): JsonResponse
+    {
+        $user = $this->registrationService->register($request->validated(), AccountType::Worker);
 
-        return $this->success([
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'user' => new UserResource($user),
-        ], 'User registered successfully.', 201);
+        return $this->registrationResponse($user);
+    }
+
+    public function registerEmployer(EmployerRegistrationRequest $request): JsonResponse
+    {
+        $user = $this->registrationService->register($request->validated(), AccountType::Employer);
+
+        return $this->registrationResponse($user);
     }
 
     /**
@@ -61,37 +57,17 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $user = User::where('email', $request->email)->first();
+        return $this->loginResponseOrInactive($this->authenticate($request));
+    }
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials do not match our records.'],
-            ]);
-        }
+    public function loginWorker(LoginRequest $request): JsonResponse
+    {
+        return $this->loginResponseOrInactive($this->authenticate($request, AccountType::Worker));
+    }
 
-        if ($user->isSuspended()) {
-            return $this->error(
-                'Your account has been suspended. Please contact support.',
-                403
-            );
-        }
-
-        // Ensure wallet exists
-        Wallet::firstOrCreate([
-            'user_id' => $user->id,
-        ], [
-            'available_balance' => 0,
-            'pending_balance' => 0,
-            'currency' => 'BDT',
-        ]);
-
-        $token = $user->createToken('auth_token')->plainTextToken;
-
-        return $this->success([
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'user' => new UserResource($user),
-        ], 'Logged in successfully.');
+    public function loginEmployer(LoginRequest $request): JsonResponse
+    {
+        return $this->loginResponseOrInactive($this->authenticate($request, AccountType::Employer));
     }
 
     /**
@@ -138,35 +114,48 @@ class AuthController extends Controller
             : $this->error(__($status), 400);
     }
 
-    /**
-     * Mark user email as verified.
-     */
-    public function verifyEmail(Request $request): JsonResponse
+    private function authenticate(LoginRequest $request, ?AccountType $expectedType = null): User
     {
-        $user = $request->user();
+        $user = User::where('email', $request->email)->first();
 
-        if ($user->hasVerifiedEmail()) {
-            return $this->success(null, 'Email is already verified.');
+        if (! $user
+            || ! Hash::check($request->password, $user->password)
+            || ($expectedType !== null && $user->account_type !== $expectedType)
+        ) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials do not match our records.'],
+            ]);
         }
 
-        $user->markEmailAsVerified();
-
-        return $this->success(null, 'Email verified successfully.');
+        return $user;
     }
 
-    /**
-     * Resend verification notification.
-     */
-    public function resendVerification(Request $request): JsonResponse
+    private function registrationResponse(User $user): JsonResponse
     {
-        $user = $request->user();
+        $token = $user->createToken('auth_token')->plainTextToken;
 
-        if ($user->hasVerifiedEmail()) {
-            return $this->error('Email is already verified.', 400);
-        }
+        return $this->success([
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+            'user' => new UserResource($user),
+        ], 'User registered successfully.', 201);
+    }
 
-        $user->sendEmailVerificationNotification();
+    private function loginResponse(User $user): JsonResponse
+    {
+        $token = $user->createToken('auth_token')->plainTextToken;
 
-        return $this->success(null, 'Verification link sent.');
+        return $this->success([
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+            'user' => new UserResource($user),
+        ], 'Logged in successfully.');
+    }
+
+    private function loginResponseOrInactive(User $user): JsonResponse
+    {
+        return $user->isActive()
+            ? $this->loginResponse($user)
+            : $this->error('Your account is not active.', 403);
     }
 }

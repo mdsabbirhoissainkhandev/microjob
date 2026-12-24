@@ -59,42 +59,53 @@ const api = {
 
   // ── Auth ────────────────────────────────────────────────────────────────────
   me: () => api.get('/me'),
+  register: (data) => api.post('/auth/register', data),
+  login: (email, password) => api.post('/auth/login', { email, password }),
+  logout: () => api.post('/auth/logout'),
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+  registerWorker: (data) => api.post('/auth/register/worker', data),
+  registerEmployer: (data) => api.post('/auth/register/employer', data),
+  loginWorker: (email, password) => api.post('/auth/login/worker', { email, password }),
+  loginEmployer: (email, password) => api.post('/auth/login/employer', { email, password }),
 
   // ── Projects / Jobs ─────────────────────────────────────────────────────────
   projects:      (p = {}) => api.get('/projects' + toQuery(p)),
+  freelancers:   (p = {}) => api.get('/freelancers' + toQuery(p)),
   myProjects:    ()       => api.get('/projects/mine'),
   project:       (id)     => api.get(`/projects/${id}`),
   createProject: (data)   => api.post('/projects', data),
   updateProject: (id, d)  => api.patch(`/projects/${id}`, d),
+  submitProject: (id)     => api.post(`/projects/${id}/submit`),
+  cancelProject: (id)     => api.post(`/projects/${id}/cancel`),
   deleteProject: (id)     => api.delete(`/projects/${id}`),
   fundProject:   (id)     => api.post(`/projects/${id}/fund`),
 
   // ── Applications / Proposals ─────────────────────────────────────────────────
-  applyProject:        (id, d) => api.post(`/projects/${id}/applications`, d),
-  projectApplications: (id)    => api.get(`/projects/${id}/applications`),
+  applyProject:        (id, d) => api.post(`/projects/${id}/apply`, d),
+  projectApplications: (id)    => api.get(`/projects/${id}/applicants`),
   myApplications:      ()      => api.get('/applications/mine'),
-  acceptApplication:   (id)    => api.patch(`/applications/${id}/accept`),
-  rejectApplication:   (id)    => api.patch(`/applications/${id}/reject`),
-  withdrawApplication: (id)    => api.patch(`/applications/${id}/withdraw`),
+  acceptApplication:   (id)    => api.post(`/applications/${id}/accept`),
+  rejectApplication:   (id)    => api.post(`/applications/${id}/reject`),
+  withdrawApplication: (id)    => api.post(`/applications/${id}/withdraw`),
 
   // ── Assignments / Contracts ───────────────────────────────────────────────────
   myAssignments:     ()            => api.get('/assignments/mine'),
   assignment:        (id)          => api.get(`/assignments/${id}`),
+  startAssignment:   (id)          => api.post(`/assignments/${id}/start`),
   submitDay:         (aid, did, fd)=> api.postForm(`/assignments/${aid}/days/${did}/submit`, fd),
-  requestCompletion: (id)          => api.post(`/assignments/${id}/request-completion`),
-  approveAssignment: (id)          => api.patch(`/assignments/${id}/approve`),
-  rejectAssignment:  (id, reason)  => api.patch(`/assignments/${id}/reject`, { reason }),
-  reviewDay:         (aid, did, d) => api.patch(`/assignments/${aid}/days/${did}/review`, d),
+  requestCompletion: (id)          => api.post(`/assignments/${id}/complete`),
+  approveAssignment: (id)          => api.post(`/assignments/${id}/approve`),
+  reviewDay:         (aid, did, d) => api.post(`/assignments/${aid}/days/${did}/review`, d),
 
   // ── Bugs ─────────────────────────────────────────────────────────────────────
   reportBug: (aid, d)         => api.post(`/assignments/${aid}/bugs`, d),
-  reviewBug: (aid, bid, d)    => api.patch(`/assignments/${aid}/bugs/${bid}/review`, d),
+  reviewBug: (_aid, bid, d)   => api.post(`/bugs/${bid}/review`, d),
 
   // ── Wallet & Withdrawals ──────────────────────────────────────────────────────
   wallet:         () => api.get('/wallet'),
-  ledger:         () => api.get('/wallet/ledger'),
-  requestWithdraw:(d)=> api.post('/wallet/withdraw', d),
-  myWithdrawals:  () => api.get('/wallet/withdrawals'),
+  ledger:         () => api.get('/wallet/transactions'),
+  requestWithdraw:(d)=> api.post('/withdrawals', d),
+  myWithdrawals:  () => api.get('/withdrawals/mine'),
 
   // ── Notifications ─────────────────────────────────────────────────────────────
   notifications:  () => api.get('/notifications'),
@@ -102,31 +113,33 @@ const api = {
   markAllRead:    () => api.post('/notifications/read-all'),
 
   // ── Reviews & Disputes ────────────────────────────────────────────────────────
-  submitReview:  (aid, d) => api.post(`/assignments/${aid}/review`, d),
-  myDisputes:    ()       => api.get('/disputes'),
-  openDispute:   (d)      => api.post('/disputes', d),
+  submitReview:  (aid, d) => api.post('/reviews', { assignment_id: aid, ...d }),
+  myDisputes:    ()       => api.get('/disputes/mine'),
+  openDispute:   (d)      => d instanceof FormData
+    ? api.postForm('/disputes', d)
+    : api.post('/disputes', d),
 
   // ── Profile & Devices ────────────────────────────────────────────────────────
-  updateProfile: (d)  => api.patch('/profile', d),
-  devices:       ()   => api.get('/devices'),
-  addDevice:     (d)  => api.post('/devices', d),
-  deleteDevice:  (id) => api.delete(`/devices/${id}`),
+  updateProfile: (d)  => api.patch('/me', d),
+  devices:       ()   => api.get('/me/devices'),
+  addDevice:     (d)  => api.post('/me/devices', d),
+  deleteDevice:  (id) => api.delete(`/me/devices/${id}`),
 
   // ── Admin ─────────────────────────────────────────────────────────────────────
   admin: {
     stats:             ()        => api.get('/admin/stats'),
-    pendingProjects:   ()        => api.get('/admin/projects/pending'),
-    approveProject:    (id, n)   => api.patch(`/admin/projects/${id}/approve`, { notes: n }),
-    rejectProject:     (id, n)   => api.patch(`/admin/projects/${id}/reject`, { notes: n }),
+    pendingProjects:   ()        => api.get('/admin/projects?status=pending_approval'),
+    approveProject:    (id, n)   => api.post(`/admin/projects/${id}/approve`, { action: 'approve', moderation_notes: n }),
+    rejectProject:     (id, n)   => api.post(`/admin/projects/${id}/approve`, { action: 'reject', moderation_notes: n }),
     users:             ()        => api.get('/admin/users'),
-    suspendUser:       (id)      => api.patch(`/admin/users/${id}/suspend`),
-    activateUser:      (id)      => api.patch(`/admin/users/${id}/activate`),
-    pendingRewards:    ()        => api.get('/admin/rewards/pending'),
-    releaseReward:     (id)      => api.patch(`/admin/rewards/${id}/release`),
+    suspendUser:       (id)      => api.post(`/admin/users/${id}/suspend`, { action: 'suspend' }),
+    activateUser:      (id)      => api.post(`/admin/users/${id}/suspend`, { action: 'reinstate' }),
+    pendingRewards:    ()        => api.get('/admin/rewards'),
+    releaseReward:     (id)      => api.post(`/admin/rewards/${id}/release`),
     withdrawals:       ()        => api.get('/admin/withdrawals'),
-    processWithdrawal: (id, d)   => api.patch(`/admin/withdrawals/${id}/process`, d),
+    processWithdrawal: (id, d)   => api.post(`/admin/withdrawals/${id}/process`, d),
     disputes:          ()        => api.get('/admin/disputes'),
-    resolveDispute:    (id, d)   => api.patch(`/admin/disputes/${id}/resolve`, d),
+    resolveDispute:    (id, d)   => api.post(`/admin/disputes/${id}/resolve`, d),
   },
 };
 

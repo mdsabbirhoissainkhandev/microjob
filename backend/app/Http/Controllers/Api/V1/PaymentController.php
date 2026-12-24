@@ -52,12 +52,11 @@ class PaymentController extends Controller
 
         $result = $this->paymentService->handlePaymentCallback($payload, 'success_callback');
 
-        if ($request->expectsJson() || $request->is('api/*')) {
+        if ($request->expectsJson()) {
             return $this->success($result, $result['message']);
         }
 
-        $frontendUrl = config('marketplace.frontend_url', 'http://localhost:5173');
-        return redirect()->to("{$frontendUrl}/payment/success?tran_id=" . ($payload['tran_id'] ?? ''));
+        return redirect()->to(url('/payment/success?tran_id='.urlencode($payload['tran_id'] ?? '')));
     }
 
     /**
@@ -70,12 +69,11 @@ class PaymentController extends Controller
 
         $this->paymentService->handlePaymentCallback($payload, 'fail_callback');
 
-        if ($request->expectsJson() || $request->is('api/*')) {
+        if ($request->expectsJson()) {
             return $this->error('Payment failed.', 400, $payload);
         }
 
-        $frontendUrl = config('marketplace.frontend_url', 'http://localhost:5173');
-        return redirect()->to("{$frontendUrl}/payment/failed?tran_id=" . ($payload['tran_id'] ?? ''));
+        return redirect()->to(url('/payment/failed?tran_id='.urlencode($payload['tran_id'] ?? '')));
     }
 
     /**
@@ -88,12 +86,11 @@ class PaymentController extends Controller
 
         $this->paymentService->handlePaymentCallback($payload, 'cancel_callback');
 
-        if ($request->expectsJson() || $request->is('api/*')) {
+        if ($request->expectsJson()) {
             return $this->error('Payment cancelled.', 400, $payload);
         }
 
-        $frontendUrl = config('marketplace.frontend_url', 'http://localhost:5173');
-        return redirect()->to("{$frontendUrl}/payment/cancelled?tran_id=" . ($payload['tran_id'] ?? ''));
+        return redirect()->to(url('/payment/failed?tran_id='.urlencode($payload['tran_id'] ?? '')));
     }
 
     /**

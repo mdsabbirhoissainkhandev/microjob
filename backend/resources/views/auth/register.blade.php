@@ -1,55 +1,42 @@
 @extends('layouts.auth')
-@section('title', 'Register')
+@section('title', 'Choose Account Type')
+@section('auth_width', '960px')
 @section('content')
-<div class="card">
-  <h2 style="font-size:1.2rem;font-weight:700;margin-bottom:1.25rem">Create Your Account</h2>
-
-  @if($errors->any())
-    <div class="alert alert-error" style="margin-bottom:1rem">
-      <ul style="margin:0;padding-left:1rem">
-        @foreach($errors->all() as $error)
-          <li>{{ $error }}</li>
-        @endforeach
-      </ul>
-    </div>
-  @endif
-
-  <form method="POST" action="{{ url('/register') }}">
-    @csrf
-    <div class="form-group">
-      <label class="form-label">Full Name *</label>
-      <input class="form-input" type="text" name="name" value="{{ old('name') }}"
-             placeholder="Your Name" required>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Email *</label>
-      <input class="form-input" type="email" name="email" value="{{ old('email') }}"
-             placeholder="you@example.com" required>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Password *</label>
-      <input class="form-input" type="password" name="password" placeholder="Min 8 characters" required>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Confirm Password *</label>
-      <input class="form-input" type="password" name="password_confirmation" required>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Country (optional)</label>
-      <input class="form-input" type="text" name="country" value="{{ old('country') }}"
-             placeholder="Bangladesh">
-    </div>
-    <button class="btn btn-primary" type="submit" style="width:100%;margin-top:0.5rem">
-      Create Account — It's Free
-    </button>
-  </form>
-
-  <p style="text-align:center;margin-top:1rem;font-size:0.875rem;color:#64748b">
-    Already have an account? <a href="{{ url('/login') }}" style="color:#0284c7;font-weight:600">Sign in</a>
-  </p>
-
-  <p style="text-align:center;margin-top:0.75rem;font-size:0.75rem;color:#94a3b8">
-    By registering you agree to our Terms of Service
-  </p>
+<div class="text-center mb-8">
+  <p class="text-sm font-semibold text-sky-700 uppercase tracking-widest">Join MicroJob</p>
+  <h2 class="text-3xl font-bold text-slate-900 mt-2">How do you want to use MicroJob?</h2>
+  <p class="text-slate-600 mt-3">Choose an account type. Each account is independent and cannot be changed later.</p>
 </div>
+<div class="grid md:grid-cols-2 gap-6">
+  <article class="auth-register-choice auth-register-employer">
+    <span class="auth-account-icon auth-account-icon-blue"><i data-lucide="briefcase-business" aria-hidden="true"></i></span>
+    <span class="badge badge-blue">Employer</span>
+    <h3 class="text-2xl font-bold text-slate-900 mt-4">I'm hiring</h3>
+    <p class="text-slate-600 mt-2">Post jobs and hire freelancers.</p>
+    <ul class="mt-5 space-y-3 text-sm text-slate-700">
+      <li>Post jobs and find workers</li>
+      <li>Manage applications and contracts</li>
+      <li>Review work and manage payments</li>
+    </ul>
+    <a href="{{ route('register.employer') }}" class="btn btn-primary w-full mt-6">Create Employer Account</a>
+  </article>
+  <article class="auth-register-choice auth-register-worker">
+    <span class="auth-account-icon auth-account-icon-purple"><i data-lucide="user-round" aria-hidden="true"></i></span>
+    <span class="badge badge-purple">Worker</span>
+    <h3 class="text-2xl font-bold text-slate-900 mt-4">I'm a freelancer</h3>
+    <p class="text-slate-600 mt-2">Find jobs and get paid.</p>
+    <ul class="mt-5 space-y-3 text-sm text-slate-700">
+      <li>Browse jobs and apply</li>
+      <li>Complete tasks and submit work</li>
+      <li>Manage earnings and withdrawals</li>
+    </ul>
+    <a href="{{ route('register.worker') }}" class="btn btn-primary w-full mt-6">Create Worker Account</a>
+  </article>
+</div>
+<p class="text-center mt-6 text-sm text-slate-600">
+  Already have an account?
+  <a href="{{ route('login.worker') }}" class="font-semibold text-sky-700">Worker login</a>
+  or
+  <a href="{{ route('login.employer') }}" class="font-semibold text-sky-700">Employer login</a>
+</p>
 @endsection

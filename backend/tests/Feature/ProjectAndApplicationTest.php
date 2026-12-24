@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\ApplicationStatus;
-use App\Enums\AssignmentStatus;
 use App\Enums\ProjectStatus;
 use App\Models\Application;
 use App\Models\Device;
@@ -16,7 +15,7 @@ class ProjectAndApplicationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_owner_can_create_draft_project(): void
+    public function test_owner_can_post_project_for_moderation(): void
     {
         $owner = User::factory()->create();
         $token = $owner->createToken('token')->plainTextToken;
@@ -36,7 +35,7 @@ class ProjectAndApplicationTest extends TestCase
                 'success' => true,
                 'data' => [
                     'title' => 'Mobile App Beta Testing',
-                    'status' => 'draft',
+                    'status' => 'pending_approval',
                     'budget' => 750000, // 150000 * 5
                     'duration_days' => 14,
                 ],
@@ -45,7 +44,7 @@ class ProjectAndApplicationTest extends TestCase
         $this->assertDatabaseHas('projects', [
             'owner_id' => $owner->id,
             'title' => 'Mobile App Beta Testing',
-            'status' => 'draft',
+            'status' => 'pending_approval',
             'budget' => 750000,
         ]);
     }
@@ -90,7 +89,7 @@ class ProjectAndApplicationTest extends TestCase
             ->assertJson([
                 'success' => true,
                 'data' => [
-                    'status' => 'pending_funding',
+                    'status' => 'pending_approval',
                 ],
             ]);
     }

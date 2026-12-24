@@ -2,99 +2,119 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
-use App\Enums\UserRole;
-use App\Enums\UserStatus;
+use App\Http\Requests\Auth\EmployerRegistrationRequest;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\WorkerRegistrationRequest;
 use App\Models\User;
-use App\Models\Wallet;
+use App\Services\RegistrationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly RegistrationService $registrationService) {}
+
     public function loginForm()
     {
-        if (Auth::check()) return redirect('/marketplace');
+        if (Auth::check()) {
+            return redirect('/marketplace');
+        }
+
         return view('auth.login');
     }
 
-    public function login(Request $request)
+    public function login(LoginRequest $request)
     {
-        $credentials = $request->validate([
-            'email'    => ['required', 'email'],
-            'password' => ['required'],
-        ]);
+        return $this->completeLogin($request, $this->authenticate($request));
+    }
 
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            return back()->withErrors(['email' => 'The provided credentials are incorrect.'])->withInput();
+    public function loginWorkerForm()
+    {
+        if (Auth::check()) {
+            return redirect($this->dashboardPath(Auth::user()));
         }
 
-        if ($user->status === UserStatus::Suspended) {
-            return back()->withErrors(['email' => 'Your account has been suspended.'])->withInput();
+        return view('auth.login-worker');
+    }
+
+    public function loginEmployerForm()
+    {
+        if (Auth::check()) {
+            return redirect($this->dashboardPath(Auth::user()));
         }
 
-        // Start Laravel session
-        Auth::login($user, $request->boolean('remember'));
-        $request->session()->regenerate();
+        return view('auth.login-employer');
+    }
 
-        // Also create a Sanctum token for JS API calls
-        // Delete old tokens to avoid buildup
-        $user->tokens()->where('name', 'web-session')->delete();
-        $token = $user->createToken('web-session')->plainTextToken;
+    public function loginWorker(LoginRequest $request)
+    {
+        return $this->completeLogin($request, $this->authenticate($request, AccountType::Worker));
+    }
 
-        // Store in session so the layout can inject it into JS
-        session(['api_token' => $token]);
+    public function loginEmployer(LoginRequest $request)
+    {
+        return $this->completeLogin($request, $this->authenticate($request, AccountType::Employer));
+    }
 
-        // Ensure wallet exists
-        Wallet::firstOrCreate(
-            ['user_id' => $user->id],
-            ['available_balance' => 0, 'pending_balance' => 0, 'currency' => 'BDT']
-        );
+    public function loginAdminForm()
+    {
+        if (Auth::check()) {
+            return redirect($this->dashboardPath(Auth::user()));
+        }
 
-        return redirect()->intended('/marketplace');
+        return view('auth.login-admin');
+    }
+
+    public function loginAdmin(LoginRequest $request)
+    {
+        return $this->completeLogin($request, $this->authenticateAdmin($request));
     }
 
     public function registerForm()
     {
-        if (Auth::check()) return redirect('/marketplace');
+        if (Auth::check()) {
+            return redirect('/marketplace');
+        }
+
         return view('auth.register');
     }
 
-    public function register(Request $request)
+    public function registerWorkerForm()
     {
-        $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
-            'country'  => ['nullable', 'string', 'max:100'],
-        ]);
+        if (Auth::check()) {
+            return redirect($this->dashboardPath(Auth::user()));
+        }
 
-        $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'password' => Hash::make($request->password),
-            'role'     => UserRole::User,
-            'status'   => UserStatus::Active,
-            'country'  => $request->country,
-        ]);
+        return view('auth.register-worker');
+    }
 
-        Wallet::firstOrCreate(
-            ['user_id' => $user->id],
-            ['available_balance' => 0, 'pending_balance' => 0, 'currency' => 'BDT']
-        );
+    public function registerEmployerForm()
+    {
+        if (Auth::check()) {
+            return redirect($this->dashboardPath(Auth::user()));
+        }
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        return view('auth.register-employer');
+    }
 
-        $user->tokens()->where('name', 'web-session')->delete();
-        $token = $user->createToken('web-session')->plainTextToken;
-        session(['api_token' => $token]);
+    public function register(RegisterRequest $request)
+    {
+        return $this->completeRegistration($request, AccountType::Worker);
+    }
 
-        return redirect('/marketplace');
+    public function registerWorker(WorkerRegistrationRequest $request)
+    {
+        return $this->completeRegistration($request, AccountType::Worker);
+    }
+
+    public function registerEmployer(EmployerRegistrationRequest $request)
+    {
+        return $this->completeRegistration($request, AccountType::Employer);
     }
 
     public function logout(Request $request)
@@ -110,5 +130,74 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/login');
+    }
+
+    private function authenticate(LoginRequest $request, ?AccountType $expectedType = null): User
+    {
+        $user = User::where('email', $request->email)->first();
+
+        if (! $user
+            || ! Hash::check($request->password, $user->password)
+            || ($expectedType !== null && $user->account_type !== $expectedType)
+            || ! $user->isActive()
+        ) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials do not match our records.'],
+            ]);
+        }
+
+        return $user;
+    }
+
+    private function authenticateAdmin(LoginRequest $request): User
+    {
+        $user = User::where('email', $request->email)->first();
+
+        if (! $user
+            || ! Hash::check($request->password, $user->password)
+            || ! $user->isAdmin()
+            || ! $user->isActive()
+        ) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials do not match our records.'],
+            ]);
+        }
+
+        return $user;
+    }
+
+    private function completeLogin(LoginRequest $request, User $user)
+    {
+        Auth::login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
+        $this->refreshWebToken($user);
+
+        return redirect()->intended($this->dashboardPath($user));
+    }
+
+    private function completeRegistration(RegisterRequest|WorkerRegistrationRequest|EmployerRegistrationRequest $request, AccountType $accountType)
+    {
+        $user = $this->registrationService->register($request->validated(), $accountType);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        $this->refreshWebToken($user);
+
+        return redirect()->intended($this->dashboardPath($user));
+    }
+
+    private function refreshWebToken(User $user): void
+    {
+        $user->tokens()->where('name', 'web-session')->delete();
+        session(['api_token' => $user->createToken('web-session')->plainTextToken]);
+    }
+
+    private function dashboardPath(User $user): string
+    {
+        return match ($user->account_type) {
+            AccountType::Worker => '/worker/dashboard',
+            AccountType::Employer => '/employer/dashboard',
+            AccountType::Admin => '/admin',
+        };
     }
 }

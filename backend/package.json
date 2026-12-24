@@ -3,12 +3,13 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "tailwindcss -i ./resources/css/app.css -o ./public/css/app.css --minify && cp ./resources/js/api.js ./public/js/api.js && cp ./resources/js/utils.js ./public/js/utils.js",
+        "build": "tailwindcss -i ./resources/css/app.css -o ./public/css/app.css --minify && node -e \"const fs=require('fs');['api','utils','app','homepage','dashboard','marketplace','freelancers'].forEach(n=>fs.copyFileSync('resources/js/'+n+'.js','public/js/'+n+'.js'))\"",
         "dev": "tailwindcss -i ./resources/css/app.css -o ./public/css/app.css --watch",
         "build:vite": "vite build",
         "dev:vite": "vite"
     },
     "devDependencies": {
+        "@tailwindcss/cli": "^4.3.5",
         "@tailwindcss/vite": "^4.0.0",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",

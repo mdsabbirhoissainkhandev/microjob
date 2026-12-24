@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard')
 @section('title', 'Admin Panel')
 @section('content')
 <div class="container">
@@ -80,7 +80,7 @@ async function loadStats() {
   document.getElementById('statsRow').innerHTML = [
     ['Total Users', s.total_users ?? '—'],
     ['Active Projects', s.active_projects ?? '—'],
-    ['Pending Approval', s.pending_approval ?? '—'],
+    ['Pending Approval', s.pending_project_approvals ?? '—'],
     ['Pending Rewards', s.pending_rewards ?? '—'],
   ].map(([label, val]) => `
     <div class="card" style="text-align:center;border-top:3px solid #0284c7">

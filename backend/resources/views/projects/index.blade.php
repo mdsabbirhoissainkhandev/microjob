@@ -43,7 +43,7 @@ function row(p) {
         <p style="font-size:0.82rem;color:#64748b;margin:0">Budget: <strong>${formatBDT(p.budget)}</strong> • Reward: <strong>${formatBDT(p.reward_per_tester)}</strong> • ${p.accepted_count||0}/${p.max_testers} testers • ${p.applicant_count||0} applications</p>
       </div>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-        ${p.status==='draft' ? `<button class="btn btn-ghost btn-sm" onclick='openEdit(${JSON.stringify(p)})'>Edit</button><button class="btn btn-primary btn-sm" onclick="fundProject(${p.id})">Fund</button>` : ''}
+        ${p.status==='draft' ? `<button class="btn btn-ghost btn-sm" onclick='openEdit(${JSON.stringify(p)})'>Edit</button><button class="btn btn-primary btn-sm" onclick="submitProject(${p.id})">Submit for Approval</button>` : ''}
         <a href="/my-projects/${p.id}/applicants" class="btn btn-secondary btn-sm">Applicants</a>
         ${(p.status==='draft'||p.status==='cancelled') ? `<button class="btn btn-danger btn-sm" onclick="deleteProject(${p.id})">Delete</button>` : ''}
       </div>
@@ -67,17 +67,17 @@ async function saveEdit() {
   else showError('editAlert', res.message||'Failed');
   btn.disabled=false; btn.textContent='Save';
 }
-async function fundProject(id) {
-  const res = await api.fundProject(id);
-  if (res.success && res.data?.payment_url) window.location.href = res.data.payment_url;
-  else toastError(res.message||'Could not initiate payment');
+async function submitProject(id) {
+  const res = await api.submitProject(id);
+  if (res.success) { toastSuccess('Submitted for approval!'); load(); }
+  else toastError(res.message||'Could not submit project');
 }
 async function deleteProject(id) {
   if(!confirm('Delete this project?')) return;
   const res = await api.deleteProject(id);
   if(res.success){toastSuccess('Deleted');load();}else toastError(res.message);
 }
-window.openEdit=openEdit;window.closeEdit=closeEdit;window.saveEdit=saveEdit;window.fundProject=fundProject;window.deleteProject=deleteProject;
+window.openEdit=openEdit;window.closeEdit=closeEdit;window.saveEdit=saveEdit;window.submitProject=submitProject;window.deleteProject=deleteProject;
 load();
 </script>
 @endpush
