@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AccountType;
+use App\Enums\OnboardingStatus;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
@@ -21,6 +23,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'account_type',
+        'onboarding_status',
         'role',
         'status',
         'country',
@@ -41,6 +45,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'account_type' => AccountType::class,
+            'onboarding_status' => OnboardingStatus::class,
             'role' => UserRole::class,
             'status' => UserStatus::class,
             'skills' => 'array',
@@ -49,7 +55,17 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === UserRole::Admin;
+        return $this->account_type === AccountType::Admin || $this->role === UserRole::Admin;
+    }
+
+    public function isWorker(): bool
+    {
+        return $this->account_type === AccountType::Worker;
+    }
+
+    public function isEmployer(): bool
+    {
+        return $this->account_type === AccountType::Employer;
     }
 
     public function isFinance(): bool
@@ -65,6 +81,26 @@ class User extends Authenticatable
     public function isSuspended(): bool
     {
         return $this->status === UserStatus::Suspended;
+    }
+
+    public function isBanned(): bool
+    {
+        return $this->status === UserStatus::Banned;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === UserStatus::Active;
+    }
+
+    public function workerProfile(): HasOne
+    {
+        return $this->hasOne(WorkerProfile::class);
+    }
+
+    public function employerProfile(): HasOne
+    {
+        return $this->hasOne(EmployerProfile::class);
     }
 
     public function devices(): HasMany

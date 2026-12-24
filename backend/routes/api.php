@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BugController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DisputeController;
+use App\Http\Controllers\Api\V1\FreelancerController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\ProfileController;
@@ -25,15 +26,17 @@ Route::prefix('v1')->group(function () {
     // ------------------------------------------------------------------------
     Route::prefix('auth')->group(function () {
         Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:60,1');
+        Route::post('/register/worker', [AuthController::class, 'registerWorker'])->middleware('throttle:60,1');
+        Route::post('/register/employer', [AuthController::class, 'registerEmployer'])->middleware('throttle:60,1');
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:60,1');
+        Route::post('/login/worker', [AuthController::class, 'loginWorker'])->middleware('throttle:60,1');
+        Route::post('/login/employer', [AuthController::class, 'loginEmployer'])->middleware('throttle:60,1');
         Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:10,1');
         Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
 
         // Authenticated Auth Actions
-        Route::middleware(['auth:sanctum', 'not.suspended'])->group(function () {
+        Route::middleware(['auth:sanctum', 'active.account'])->group(function () {
             Route::post('/logout', [AuthController::class, 'logout']);
-            Route::post('/verify-email', [AuthController::class, 'verifyEmail']);
-            Route::post('/resend-verification', [AuthController::class, 'resendVerification']);
         });
     });
 
@@ -41,11 +44,12 @@ Route::prefix('v1')->group(function () {
     // 2. Public Marketplace Routes
     // ------------------------------------------------------------------------
     Route::get('/projects', [ProjectController::class, 'index']);
+    Route::get('/freelancers', [FreelancerController::class, 'index']);
 
     // ------------------------------------------------------------------------
     // 3. Authenticated User Routes
     // ------------------------------------------------------------------------
-    Route::middleware(['auth:sanctum', 'not.suspended'])->group(function () {
+    Route::middleware(['auth:sanctum', 'active.account'])->group(function () {
         // Profile & Devices
         Route::get('/me', [ProfileController::class, 'me']);
         Route::patch('/me', [ProfileController::class, 'update']);
@@ -109,6 +113,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('/projects/{project}/approve', [AdminController::class, 'approveProject']);
                 Route::get('/users', [AdminController::class, 'users']);
                 Route::post('/users/{user}/suspend', [AdminController::class, 'suspendUser']);
+                Route::get('/audit-logs', [AdminController::class, 'auditLogs']);
                 Route::get('/disputes', [AdminDisputeController::class, 'index']);
                 Route::post('/disputes/{dispute}/resolve', [AdminDisputeController::class, 'resolve']);
             });

@@ -102,21 +102,21 @@ class ProjectController extends Controller
     }
 
     /**
-     * Create a new testing project in draft status.
+     * Create a new testing project and submit it for moderation.
      */
     public function store(StoreProjectRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $validated['budget'] = $validated['reward_per_tester'] * $validated['max_testers'];
         $validated['owner_id'] = $request->user()->id;
-        $validated['status'] = ProjectStatus::DRAFT;
+        $validated['status'] = ProjectStatus::PENDING_APPROVAL;
         $validated['duration_days'] = 14;
 
         $project = Project::create($validated);
 
         return $this->success(
             new ProjectResource($project),
-            'Project created in draft status.',
+            'Project posted and submitted for approval.',
             201
         );
     }
@@ -143,19 +143,19 @@ class ProjectController extends Controller
     }
 
     /**
-     * Submit draft project for funding (moves status to pending_funding).
+     * Submit a draft project for moderation.
      */
     public function submit(Request $request, Project $project): JsonResponse
     {
         Gate::authorize('submit', $project);
 
         $project->update([
-            'status' => ProjectStatus::PENDING_FUNDING,
+            'status' => ProjectStatus::PENDING_APPROVAL,
         ]);
 
         return $this->success(
             new ProjectResource($project),
-            'Project submitted for funding.'
+            'Project submitted for approval.'
         );
     }
 

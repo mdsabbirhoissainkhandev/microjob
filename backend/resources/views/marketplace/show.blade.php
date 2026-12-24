@@ -58,7 +58,7 @@ async function load() {
       <div style="display:flex;gap:0.75rem;margin-top:1.25rem;flex-wrap:wrap">
         ${!isOwner && p.status==='active' ? `<button class="btn btn-primary" onclick="openApply()">Apply Now</button>` : ''}
         ${isOwner ? `<a href="/my-projects/${p.id}/applicants" class="btn btn-ghost">View Applicants</a>` : ''}
-        ${isOwner && p.status==='draft' ? `<button class="btn btn-primary" onclick="fundProject()">Fund Project</button>` : ''}
+        ${isOwner && p.status==='draft' ? `<button class="btn btn-primary" onclick="submitProject()">Submit for Approval</button>` : ''}
       </div>
     </div>`;
 }
@@ -81,12 +81,12 @@ async function submitApply() {
   else showError('applyAlert', res.errors ? Object.values(res.errors).flat().join(' ') : res.message);
   btn.disabled=false; btn.textContent='Apply';
 }
-async function fundProject() {
-  const res = await api.fundProject(projectId);
-  if (res.success && res.data?.payment_url) window.location.href = res.data.payment_url;
-  else toastError(res.message || 'Could not initiate payment');
+async function submitProject() {
+  const res = await api.submitProject(projectId);
+  if (res.success) { toastSuccess('Submitted for approval!'); load(); }
+  else toastError(res.message || 'Could not submit project');
 }
-window.openApply=openApply; window.submitApply=submitApply; window.fundProject=fundProject;
+window.openApply=openApply; window.submitApply=submitApply; window.submitProject=submitProject;
 load();
 </script>
 @endpush

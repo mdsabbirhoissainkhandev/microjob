@@ -15,7 +15,7 @@ class EnsureNotSuspended
     {
         $user = $request->user();
 
-        if ($user && $user->isSuspended()) {
+        if ($user && ! $user->isActive()) {
             $user->tokens()->delete();
 
             return $this->error(

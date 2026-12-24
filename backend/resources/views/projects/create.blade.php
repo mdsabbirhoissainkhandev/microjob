@@ -17,7 +17,8 @@
           <select class="form-select" id="category" required>
             <option value="">— select —</option>
             <option>Mobile App</option><option>Web App</option><option>Desktop App</option>
-            <option>Game</option><option>API</option><option>Other</option>
+            <option>Game</option><option>API</option><option>UI/UX Design</option>
+            <option>Software Testing</option><option>Other</option>
           </select>
         </div>
         <div class="form-group">
@@ -45,7 +46,7 @@
         <div class="alert alert-info" style="display:block;margin-bottom:1rem">
           <strong>Total Budget</strong>: <span id="budgetPreview">0.00</span> BDT
         </div>
-        <button class="btn btn-primary" type="submit" id="submitBtn" style="width:100%">Create & Fund Project</button>
+        <button class="btn btn-primary" type="submit" id="submitBtn" style="width:100%">Post Job</button>
       </form>
     </div>
   </div>
@@ -74,12 +75,11 @@ document.getElementById('createForm').addEventListener('submit', async (e) => {
     duration_days:      parseInt(document.getElementById('duration').value),
   });
   if (res.success) {
-    toastSuccess('Project created!');
-    const fundRes = await api.fundProject(res.data.id);
-    window.location.href = (fundRes.success && fundRes.data?.payment_url) ? fundRes.data.payment_url : '/my-projects';
+    toastSuccess('Job posted! Waiting for admin approval.');
+    window.location.href = '/my-projects';
   } else {
     showError('alert', res.errors ? Object.values(res.errors).flat().join(' ') : (res.message||'Failed'));
-    btn.disabled=false; btn.textContent='Create & Fund Project';
+    btn.disabled=false; btn.textContent='Post Job';
   }
 });
 </script>

@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\AssignmentDayStatus;
 use App\Enums\AssignmentStatus;
 use App\Enums\LedgerEntryType;
 use App\Enums\ProjectStatus;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Models\Application;
 use App\Models\Assignment;
 use App\Models\AssignmentDay;
 use App\Models\Device;
@@ -161,10 +163,20 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 8. Seed an Active Assignment for Tester 1 with timeline
+        $application = Application::firstOrCreate([
+            'project_id' => $project1->id,
+            'tester_id' => $tester1->id,
+        ], [
+            'device_id' => $pixelDevice->id,
+            'message' => 'Experienced Android QA tester available for the full 14-day testing period.',
+            'status' => ApplicationStatus::ACCEPTED,
+        ]);
+
         $assignment = Assignment::firstOrCreate([
             'project_id' => $project1->id,
             'tester_id' => $tester1->id,
         ], [
+            'application_id' => $application->id,
             'status' => AssignmentStatus::ACTIVE,
             'start_date' => now()->subDays(2),
             'end_date' => now()->addDays(12),

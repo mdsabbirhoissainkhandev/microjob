@@ -10,6 +10,7 @@ use App\Models\Dispute;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class AdminModerationTest extends TestCase
@@ -71,7 +72,8 @@ class AdminModerationTest extends TestCase
         $targetUser = User::factory()->create();
         $targetToken = $targetUser->createToken('active_token')->plainTextToken;
 
-        $response = $this->actingAs($admin)
+        Sanctum::actingAs($admin);
+        $response = $this
             ->postJson("/api/v1/admin/users/{$targetUser->id}/suspend", [
                 'action' => 'suspend',
             ]);
@@ -86,6 +88,11 @@ class AdminModerationTest extends TestCase
 
         $this->assertEquals(UserStatus::SUSPENDED, $targetUser->fresh()->status);
         $this->assertCount(0, $targetUser->fresh()->tokens);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $admin->id,
+            'target_id' => $targetUser->id,
+            'action' => 'account.suspend',
+        ]);
     }
 
     public function test_admin_stats_endpoint_returns_aggregates(): void

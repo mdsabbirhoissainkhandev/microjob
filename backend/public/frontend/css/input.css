@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@source "../**/*.html";
+@source "../js/*.js";
+@theme{--color-bg:#f5f7fd;--color-card:#fff;--color-ink:#111b3d;--color-mute:#4f5b7c;--color-line:#e3e7f3;--color-brand:#4f46e5;--color-on:#fff;--color-bad:#b42318;--color-navy:#141c42;--color-go:#067a55;--color-blue:#e3ecfd;--color-mint:#e0f8ee;--color-lilac:#eee7fd;--color-peach:#fff0e1}
+@layer base{body{@apply bg-bg text-ink font-sans antialiased}h1{@apply text-3xl sm:text-4xl font-bold tracking-tight}h2{@apply text-xl font-bold}:focus-visible{@apply outline-2 outline-offset-2 outline-brand}}
+@layer components{
+.btn{@apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold border border-line bg-card cursor-pointer}
+.primary{@apply bg-brand text-on border-brand}
+.card{@apply rounded-2xl border border-line bg-card p-5 shadow-sm}
+.field{@apply mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3}
+.wrap{@apply mx-auto w-full max-w-6xl px-4 py-8}
+.grid3{@apply mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3}
+.link{@apply inline-flex min-h-11 items-center gap-2 px-2 font-medium}}
